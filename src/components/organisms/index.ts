@@ -3,3 +3,9 @@
  */
 export { TopBar, type TopBarProps } from './TopBar';
 export { BottomNav, type BottomNavProps } from './BottomNav';
+export {
+  ReceiptPreview,
+  type ReceiptPreviewProps,
+  type ReceiptPreviewTransaction,
+  type ReceiptPreviewItem,
+} from './ReceiptPreview';

@@ -83,24 +83,29 @@ describe('PinLockPage & RBAC Route Guards', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('menolak role kasir mengakses rute Owner (/kelola/users) dan mengarahkannya ke /pos', () => {
-    render(
-      <MemoryRouter initialEntries={['/kelola/users']}>
-        <Routes>
-          <Route element={<RequireAuth />}>
-            <Route path="/pos" element={<div>Halaman Kasir POS</div>} />
-            <Route element={<RequireRole allowedRoles={['owner']} />}>
-              <Route path="/kelola/users" element={<div>Manajemen User Owner</div>} />
+  it('menolak role kasir mengakses rute Owner (/kelola/users, /kelola/products, /kelola/payment) dan mengarahkannya ke /pos', () => {
+    for (const ownerPath of ['/kelola/users', '/kelola/products', '/kelola/payment']) {
+      const { unmount } = render(
+        <MemoryRouter initialEntries={[ownerPath]}>
+          <Routes>
+            <Route element={<RequireAuth />}>
+              <Route path="/pos" element={<div>Halaman Kasir POS</div>} />
+              <Route element={<RequireRole allowedRoles={['owner']} />}>
+                <Route path="/kelola/users" element={<div>Manajemen User Owner</div>} />
+                <Route path="/kelola/products" element={<div>Katalog Produk Owner</div>} />
+                <Route path="/kelola/payment" element={<div>Pengaturan Payment Owner</div>} />
+              </Route>
             </Route>
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    );
+          </Routes>
+        </MemoryRouter>
+      );
 
-    expect(screen.getByText('Halaman Kasir POS')).toBeInTheDocument();
-    expect(
-      screen.queryByText('Manajemen User Owner')
-    ).not.toBeInTheDocument();
+      expect(screen.getByText('Halaman Kasir POS')).toBeInTheDocument();
+      expect(screen.queryByText('Manajemen User Owner')).not.toBeInTheDocument();
+      expect(screen.queryByText('Katalog Produk Owner')).not.toBeInTheDocument();
+      expect(screen.queryByText('Pengaturan Payment Owner')).not.toBeInTheDocument();
+      unmount();
+    }
   });
 
   it('mengizinkan role owner mengakses rute /kelola/users', () => {

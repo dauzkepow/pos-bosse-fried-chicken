@@ -26,3 +26,14 @@ export {
   formatBytes,
   type StorageHealthReport,
 } from './storageHealth';
+export {
+  ALLOWED_IMAGE_MIME_TYPES,
+  MAX_RAW_IMAGE_BYTES,
+  DEFAULT_MAX_COMPRESSED_BYTES,
+  DEFAULT_MAX_DIMENSION_PX,
+  validateImageFile,
+  calculateTargetDimensions,
+  compressImageToWebP,
+  type CompressImageOptions,
+  type CompressedImageResult,
+} from './imageCompressor';

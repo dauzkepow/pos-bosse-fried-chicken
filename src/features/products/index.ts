@@ -1,7 +1,6 @@
 /**
- * Fitur Master Katalog Produk, Kategori, & Resep Paket (`src/features/products/index.ts`).
- *
- * STATUS PHASE 1: Kerangka struktur PRD Bab 5.2.
- * Akan menampung halaman CRUD Owner & kompresi otomatis gambar WebP (<= 100 KB) pada Phase 4.
+ * Barrel export Fitur Katalog Produk & Resep Paket (`src/features/products/index.ts`).
  */
-export const PRODUCTS_FEATURE_READY_IN_PHASE = 4;
+export { ProductCatalogPage } from './ProductCatalogPage';
+export { ProductFormSheet } from './ProductFormSheet';
+export * from './catalogService';

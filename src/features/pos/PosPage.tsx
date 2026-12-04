@@ -218,6 +218,18 @@ export const PosPage: FC = () => {
           >
             Buka Kasir (/buka-kasir)
           </Link>
+          <Link
+            to="/kelola/products"
+            className="px-3 py-2 rounded-lg bg-bg-subtle text-[12px] font-bold text-text-primary border border-border-base"
+          >
+            Uji RBAC Produk (/kelola/products)
+          </Link>
+          <Link
+            to="/kelola/payment"
+            className="px-3 py-2 rounded-lg bg-bg-subtle text-[12px] font-bold text-text-primary border border-border-base"
+          >
+            Uji RBAC Payment (/kelola/payment)
+          </Link>
         </div>
       </Card>
     </div>

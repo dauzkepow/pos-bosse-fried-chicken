@@ -4,13 +4,13 @@
  * Sumber kebenaran: `1-prd.md` Bab 6.1, Bab 11, & `2-ui-ux-spec.md` Screen 10.
  *
  * MENGAPA KODE DITULIS SEPERTI INI?
- * - Menjadi pusat navigasi administrasi Owner agar menu bawah tetap ringkas (4 tab).
- * - Kartu "Status Penyimpanan Perangkat" langsung memanggil `checkStorageHealth()`
- *   nyata untuk memantau kuota IndexedDB dan persentase terpakai (PRD Bab 11.4).
- * - Menyediakan aksi cepat "Kunci Layar (PIN)" tanpa membuang sesi offline dan
- *   "Keluar dari Perangkat" untuk berpindah akun di HP yang sama.
+ * - Seluruh 4 sub-halaman administrasi Owner kini aktif: Katalog Produk & Paket,
+ *   Pengaturan QRIS & Rekening, Info Warung & Struk 58mm, dan Kelola Akun User.
+ * - Membaca ringkasan jumlah produk/kategori & status antrean lokal langsung dari
+ *   IndexedDB, plus tombol cepat "Sinkronkan Data Master" jika ada perubahan yang
+ *   dibuat Owner saat offline.
  */
-import { useEffect, type FC } from 'react';
+import { useEffect, useState, type FC } from 'react';
 import {
   ChevronRight,
   HardDrive,
@@ -19,11 +19,17 @@ import {
   Package,
   QrCode,
   Receipt,
+  RefreshCw,
   Users,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Badge, BfcLogoMark, Button, Card } from '@/components/atoms';
+import {
+  getAllCategoriesForOwner,
+  getAllProductsWithBundlesForOwner,
+} from '@/features/products/catalogService';
+import { syncPendingMasterData } from '@/features/settings/settingsService';
 import { formatBytes } from '@/lib/storageHealth';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
@@ -37,8 +43,22 @@ export const ManageHubPage: FC = () => {
   const logout = useAuthStore((s) => s.logout);
   const pendingSyncCount = useNetworkStore((s) => s.pendingSyncCount);
 
+  const [catalogCounts, setCatalogCounts] = useState({ products: 27, categories: 4 });
+  const [syncingMaster, setSyncingMaster] = useState(false);
+
   useEffect(() => {
     void refreshStorageHealth();
+    (async () => {
+      try {
+        const [cats, prods] = await Promise.all([
+          getAllCategoriesForOwner(),
+          getAllProductsWithBundlesForOwner(),
+        ]);
+        setCatalogCounts({ products: prods.length, categories: cats.length });
+      } catch {
+        // Biarkan nilai default jika DB belum siap
+      }
+    })();
   }, [refreshStorageHealth]);
 
   const handleLock = () => {
@@ -52,41 +72,50 @@ export const ManageHubPage: FC = () => {
     navigate('/login', { replace: true });
   };
 
+  const handleManualSyncMaster = async () => {
+    setSyncingMaster(true);
+    try {
+      const res = await syncPendingMasterData();
+      if (res.syncedCount > 0) {
+        toast.success(`${res.syncedCount} perubahan master berhasil disinkronkan.`);
+      } else if (res.failedCount > 0) {
+        toast.warning(`${res.failedCount} item gagal sinkron. Periksa koneksi internet.`);
+      } else {
+        toast.info('Tidak ada antrean data master yang dapat disinkronkan saat ini.');
+      }
+    } finally {
+      setSyncingMaster(false);
+    }
+  };
+
   const menuItems = [
-    {
-      id: 'users',
-      title: 'Kelola Akun User (Kasir/Owner)',
-      desc: 'Tambah, nonaktifkan, ubah role & reset status PIN (Aktif Phase 3)',
-      icon: Users,
-      ready: true,
-      onClick: () => navigate('/kelola/users'),
-    },
     {
       id: 'products',
       title: 'Katalog Produk & Paket',
-      desc: 'CRUD 27 menu, resep paket, & kompresi foto WebP (Phase 4)',
+      desc: `${catalogCounts.products} produk • ${catalogCounts.categories} kategori • Resep bundle & WebP`,
       icon: Package,
-      ready: false,
-      onClick: () =>
-        toast.info('Katalog Produk & Resep Paket akan diaktifkan di Phase 4.'),
+      onClick: () => navigate('/kelola/products'),
     },
     {
       id: 'payment',
       title: 'Pengaturan QRIS & Rekening',
-      desc: 'Upload plakat QRIS statis & rekening bank transfer (Phase 4)',
+      desc: 'Plakat QRIS offline cache & info bank transfer',
       icon: QrCode,
-      ready: false,
-      onClick: () =>
-        toast.info('Pengaturan QRIS & Rekening akan diaktifkan di Phase 4.'),
+      onClick: () => navigate('/kelola/payment'),
     },
     {
       id: 'store',
       title: 'Info Warung & Struk 58mm',
-      desc: 'Alamat, WA 0851-7851-8256, & header/footer nota (Phase 4)',
+      desc: 'Alamat, WA partai besar & live preview nota',
       icon: Receipt,
-      ready: false,
-      onClick: () =>
-        toast.info('Pengaturan Info Warung & Struk akan diaktifkan di Phase 4.'),
+      onClick: () => navigate('/kelola/store'),
+    },
+    {
+      id: 'users',
+      title: 'Kelola Akun User (Kasir/Owner)',
+      desc: 'Tambah, nonaktifkan, ubah role & reset status PIN',
+      icon: Users,
+      onClick: () => navigate('/kelola/users'),
     },
   ];
 
@@ -123,12 +152,9 @@ export const ManageHubPage: FC = () => {
                   <Icon className="w-5 h-5 text-bfc-navy" />
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <p className="text-[13.5px] font-extrabold text-text-primary truncate">
-                      {item.title}
-                    </p>
-                    {item.ready && <Badge variant="success">Aktif</Badge>}
-                  </div>
+                  <p className="text-[13.5px] font-extrabold text-text-primary truncate">
+                    {item.title}
+                  </p>
                   <p className="text-[11.5px] text-text-secondary truncate mt-0.5">
                     {item.desc}
                   </p>
@@ -183,6 +209,23 @@ export const ManageHubPage: FC = () => {
             {pendingSyncCount} pending
           </strong>
         </div>
+
+        {pendingSyncCount > 0 && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="w-full"
+            disabled={syncingMaster}
+            onClick={() => void handleManualSyncMaster()}
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${syncingMaster ? 'animate-spin' : ''}`}
+            />
+            <span>
+              {syncingMaster ? 'Menyinkronkan...' : 'Sinkronkan Data Master Sekarang'}
+            </span>
+          </Button>
+        )}
       </Card>
 
       {/* Kontrol Sesi Perangkat */}

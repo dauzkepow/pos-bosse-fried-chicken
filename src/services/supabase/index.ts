@@ -10,3 +10,4 @@ export {
   type ApplyStockMovementBatchRpcResult,
   type VoidTransactionRpcResult,
 } from './rpc';
+export { uploadBlobToStorage, type StorageBucketName } from './storage';

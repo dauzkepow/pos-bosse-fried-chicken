@@ -29,7 +29,10 @@ import { OpenCashierPage } from '@/features/cash-session/OpenCashierPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { InventoryPage } from '@/features/inventory/InventoryPage';
 import { PosPage } from '@/features/pos/PosPage';
+import { ProductCatalogPage } from '@/features/products/ProductCatalogPage';
 import { ManageHubPage } from '@/features/settings/ManageHubPage';
+import { PaymentSettingsPage } from '@/features/settings/PaymentSettingsPage';
+import { StoreReceiptSettingsPage } from '@/features/settings/StoreReceiptSettingsPage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
 
 export const AppRouter: FC = () => {
@@ -69,6 +72,9 @@ export const AppRouter: FC = () => {
             <Route element={<RoleAwareLayout />}>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/kelola" element={<ManageHubPage />} />
+              <Route path="/kelola/products" element={<ProductCatalogPage />} />
+              <Route path="/kelola/payment" element={<PaymentSettingsPage />} />
+              <Route path="/kelola/store" element={<StoreReceiptSettingsPage />} />
               <Route path="/kelola/users" element={<UserManagementPage />} />
             </Route>
           </Route>
