@@ -1,0 +1,120 @@
+/**
+ * Design System & Tokens Utama — POS Ayam Goreng BFC (Bosse Fried Chicken).
+ *
+ * File ini mengonfigurasi Tailwind CSS v4 langsung via direktif `@theme`
+ * sesuai spesifikasi di `2-ui-ux-spec.md`:
+ * - Karakter visual "Utilitarian Warung Modern": kontras tinggi, anti-silau (#F7F5F0),
+ *   flat-tactile dengan border 1px (#DDD7CC), serta identitas Merah BFC, Navy, & Emas.
+ * - Seluruh angka uang, stok, dan counter wajib menggunakan `tabular-nums`.
+ * - Menyertakan animasi micro-interaction (`bfc-shake`) dan aturan cetak struk 58mm.
+ */
+@import "tailwindcss";
+
+@theme {
+  /* === Tipografi === */
+  --font-sans: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* === Warna Identitas BFC (Fungsional) === */
+  /* Merah BFC: khusus CTA primer (Bayar, Selesaikan Transaksi) & penanda tab aktif */
+  --color-bfc-red: #C62026;
+  /* Merah gelap: state ditekan (active/hover) pada tombol primer */
+  --color-bfc-red-dark: #9E161B;
+  /* Merah lembut: latar chip terpilih & kontrol mini keranjang */
+  --color-bfc-red-soft: #FDECEC;
+  /* Biru Navy: jangkar sekunder (Header sesi, Hero KPI Owner, tombol Print Nota / Buka Kasir) */
+  --color-bfc-navy: #1B2B4B;
+  /* Kuning Emas: aksen emblem & garis peringatan stok menipis (<= 3) */
+  --color-bfc-gold: #EAB308;
+
+  /* === Permukaan & Garis Tepi (Anti-Silau di Luar Ruangan) === */
+  --color-bg-canvas: #F7F5F0;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-subtle: #EFECE6;
+  --color-border-base: #DDD7CC;
+  --color-border-strong: #B8AFA0;
+
+  /* === Warna Teks (Kontras Minimal WCAG AA 4.5:1) === */
+  --color-text-primary: #18181B;
+  --color-text-secondary: #52525B;
+  --color-text-muted: #71717A;
+
+  /* === Warna Semantik Status === */
+  --color-success-fg: #15803D;
+  --color-success-bg: #DCFCE7;
+  --color-warning-fg: #92400E;
+  --color-warning-bg: #FEF3C7;
+  --color-danger-fg: #991B1B;
+  --color-danger-bg: #FEE2E2;
+  --color-info-fg: #1E40AF;
+  --color-info-bg: #DBEAFE;
+
+  /* === Elevasi Shadow (Hanya untuk lapisan mengambang: Cart Bar, Sheet, Prompt) === */
+  --shadow-float: 0 8px 20px -4px rgba(27, 43, 75, 0.18);
+  --shadow-sheet: 0 -6px 24px rgba(24, 24, 27, 0.16);
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    /* Menghilangkan kotak biru highlight bawaan saat tap di Chrome Android */
+    -webkit-tap-highlight-color: transparent;
+    /* Mencegah pull-to-refresh browser mereset aplikasi secara tidak sengaja saat scroll */
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* Menyembunyikan scrollbar horizontal pada deretan tab kategori agar tetap bersih di HP */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Memastikan semua kolom angka memiliki lebar karakter seragam (tidak bergeser saat berubah) */
+.tabular-nums-strict {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Animasi getar saat PIN 6-digit salah dimasukkan */
+@keyframes bfcShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+
+.bfc-shake {
+  animation: bfcShake 0.36s ease-in-out;
+}
+
+/* Fondasi CSS @media print untuk cetak cadangan (fallback) struk thermal ukuran 58mm */
+@media print {
+  @page {
+    size: 58mm auto;
+    margin: 0;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  /* Elemen navigasi dan tombol aksi disembunyikan saat mencetak kertas struk */
+  .no-print {
+    display: none !important;
+  }
+}

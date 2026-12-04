@@ -1,0 +1,16 @@
+# Dependensi & hasil build
+node_modules/
+dist/
+dist-ssr/
+coverage/
+
+# File environment lokal (JANGAN pernah commit kunci rahasia ke Git)
+.env
+.env.local
+.env.*.local
+
+# File log & cache editor
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

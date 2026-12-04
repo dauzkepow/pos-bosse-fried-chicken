@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  Entry HTML utama untuk aplikasi Single Page Application (SPA) & PWA POS BFC.
+  Meta tag di bawah ini dioptimalkan untuk perangkat smartphone Android (360px - 430px)
+  agar tampil penuh tanpa bilah URL browser saat diinstal ke Layar Utama.
+-->
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover memastikan konten menyentuh area aman (notch/navigation bar) HP modern -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+
+    <!-- Warna status bar browser / header aplikasi saat diinstal sebagai PWA -->
+    <meta name="theme-color" content="#1B2B4B" />
+    <meta
+      name="description"
+      content="Aplikasi Kasir POS Offline-First untuk Warung Bosse Fried Chicken (BFC)"
+    />
+
+    <!-- Dukungan instalasi Web App di iOS Safari & Android Chrome -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="POS BFC" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon-180x180.png" />
+
+    <title>POS BFC — Bosse Fried Chicken</title>
+  </head>
+  <body>
+    <!-- Titik mount utama React 19 -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

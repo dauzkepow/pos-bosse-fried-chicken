@@ -1,0 +1,6 @@
+/**
+ * Barrel export untuk seluruh global store Zustand v5 di `src/stores/`.
+ */
+export { useNetworkStore, type NetworkStatus } from './useNetworkStore';
+export { usePrinterStore, type PrinterConnectionStatus } from './usePrinterStore';
+export { useUiStore, type UserRole } from './useUiStore';

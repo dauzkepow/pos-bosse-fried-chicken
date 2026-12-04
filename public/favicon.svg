@@ -1,0 +1,33 @@
+<!--
+  Ikon SVG vektor resmi BFC (Bosse Fried Chicken) untuk favicon tab browser.
+  Menggunakan palet identitas BFC: Merah (#C62026), Kuning Emas (#EAB308), dan Biru Navy (#1B2B4B).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 48 48" fill="none">
+  <rect width="48" height="48" rx="10" fill="#C62026" />
+  <rect x="2" y="2" width="44" height="44" rx="8" stroke="#EAB308" stroke-width="2.5" />
+  <path d="M8 31H40V38C40 40.2 38.2 42 36 42H12C9.8 42 8 40.2 8 38V31Z" fill="#1B2B4B" />
+  <text
+    x="24"
+    y="26"
+    text-anchor="middle"
+    fill="#FFFFFF"
+    font-size="15"
+    font-weight="900"
+    font-family="system-ui, sans-serif"
+    letter-spacing="-0.5"
+  >
+    BFC
+  </text>
+  <text
+    x="24"
+    y="38.5"
+    text-anchor="middle"
+    fill="#EAB308"
+    font-size="6.5"
+    font-weight="800"
+    font-family="system-ui, sans-serif"
+    letter-spacing="0.8"
+  >
+    BOSSE
+  </text>
+</svg>
