@@ -1,24 +1,29 @@
 /**
- * Konfigurasi Router SPA (`src/app/router.tsx`).
+ * Konfigurasi Router SPA dengan Auth Guard & RBAC (`src/app/router.tsx`).
  *
- * Memetakan seluruh rute halaman berdasarkan template masing-masing:
- * - Kasir (`MobilePosLayout`): `/pos`, `/stok`, `/riwayat`, `/tutup-hari`
- * - Owner (`OwnerDashboardLayout`): `/dashboard`, `/kelola`
- * - Auth & Sesi (`AuthLayout`): `/login`, `/pin`, `/buka-kasir`
- *
- * Catatan Phase 1:
- * Rute root `/` langsung mengarah ke `/pos` agar App Shell dan komponen fondasi bisa
- * langsung diinspeksi dan diuji. Pada Phase 3, rute akan dibungkus guard Auth & RBAC.
+ * MENGAPA KODE DITULIS SEPERTI INI?
+ * - Rute dipisahkan ke dalam 3 lapisan keamanan:
+ *   1. Publik / Auth (`AuthLayout`): `/login`, `/setup-pin`, `/pin`.
+ *   2. Terproteksi Sesi (`RequireAuth`): mewajibkan PIN 6-Digit lokal terbuka terlebih dahulu.
+ *   3. Terproteksi Role (`RequireRole`): `/dashboard`, `/kelola`, dan `/kelola/users`
+ *      dikunci hanya untuk `role === 'owner'`. Kasir yang mencoba mengetik URL tersebut
+ *      otomatis dialihkan ke `/pos`.
+ * - `/pos` dan `/riwayat` dibungkus `RoleAwareLayout` karena bisa dibuka baik oleh
+ *   Kasir maupun Owner dengan bilah navigasi bawah yang menyesuaikan rolenya.
  */
 import type { FC } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthLayout, MobilePosLayout } from '@/components/templates';
 import {
-  AuthLayout,
-  MobilePosLayout,
-  OwnerDashboardLayout,
-} from '@/components/templates';
-import { LoginPage } from '@/features/auth/LoginPage';
-import { PinLockPage } from '@/features/auth/PinLockPage';
+  LoginPage,
+  PinLockPage,
+  RequireAuth,
+  RequireRole,
+  RoleAwareLayout,
+  RoleHomeRedirect,
+  SetupPinPage,
+  UserManagementPage,
+} from '@/features/auth';
 import { CloseDayPage } from '@/features/cash-session/CloseDayPage';
 import { OpenCashierPage } from '@/features/cash-session/OpenCashierPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
@@ -31,31 +36,46 @@ export const AppRouter: FC = () => {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<Navigate to="/pos" replace />} />
-
-        {/* Rute Operasional Kasir (Navigasi Bawah Mode Kasir) */}
-        <Route element={<MobilePosLayout />}>
-          <Route path="/pos" element={<PosPage />} />
-          <Route path="/stok" element={<InventoryPage />} />
-          <Route path="/riwayat" element={<TransactionsPage />} />
-          <Route path="/tutup-hari" element={<CloseDayPage />} />
-        </Route>
-
-        {/* Rute Owner (Navigasi Bawah Mode Owner) */}
-        <Route element={<OwnerDashboardLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/kelola" element={<ManageHubPage />} />
-        </Route>
-
-        {/* Rute Layar Penuh Tanpa Navigasi Bawah */}
+        {/* Rute Autentikasi & Kunci PIN Lokal (Tanpa TopBar / BottomNav) */}
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/setup-pin" element={<SetupPinPage />} />
           <Route path="/pin" element={<PinLockPage />} />
-          <Route path="/buka-kasir" element={<OpenCashierPage />} />
+        </Route>
+
+        {/* Seluruh Rute Operasional Wajib Lolos Verifikasi Auth/PIN */}
+        <Route element={<RequireAuth />}>
+          <Route path="/" element={<RoleHomeRedirect />} />
+
+          {/* Rute Layar Penuh Setelah Terautentikasi */}
+          <Route element={<AuthLayout />}>
+            <Route path="/buka-kasir" element={<OpenCashierPage />} />
+          </Route>
+
+          {/* Rute Bersama (Kasir & Owner, Navigasi Bawah Menyesuaikan Role) */}
+          <Route element={<RoleAwareLayout />}>
+            <Route path="/pos" element={<PosPage />} />
+            <Route path="/riwayat" element={<TransactionsPage />} />
+          </Route>
+
+          {/* Rute Operasional Harian Kasir */}
+          <Route element={<MobilePosLayout />}>
+            <Route path="/stok" element={<InventoryPage />} />
+            <Route path="/tutup-hari" element={<CloseDayPage />} />
+          </Route>
+
+          {/* Rute Eksklusif Owner (Ditolak jika diakses akun Kasir) */}
+          <Route element={<RequireRole allowedRoles={['owner']} />}>
+            <Route element={<RoleAwareLayout />}>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/kelola" element={<ManageHubPage />} />
+              <Route path="/kelola/users" element={<UserManagementPage />} />
+            </Route>
+          </Route>
         </Route>
 
         {/* Fallback untuk URL tidak dikenal */}
-        <Route path="*" element={<Navigate to="/pos" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

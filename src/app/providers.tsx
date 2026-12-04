@@ -11,6 +11,7 @@ import { useEffect, type FC, type ReactNode } from 'react';
 import { Toaster, toast } from 'sonner';
 import { PwaUpdatePrompt } from '@/components/molecules/PwaUpdatePrompt';
 import { posDataAdapter } from '@/services/dataAdapter';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 
 export interface AppProvidersProps {
@@ -20,20 +21,24 @@ export interface AppProvidersProps {
 export const AppProviders: FC<AppProvidersProps> = ({ children }) => {
   const setNetworkStatus = useNetworkStore((s) => s.setStatus);
   const setPendingSyncCount = useNetworkStore((s) => s.setPendingSyncCount);
+  const initializeAuth = useAuthStore((s) => s.initializeAuth);
 
   useEffect(() => {
-    // Bootstrap IndexedDB lokal (isi 4 kategori & 27 produk BFC jika masih kosong)
-    // dan muat jumlah antrean pending agar langsung terlihat di badge TopBar.
+    // Bootstrap IndexedDB lokal (isi 4 kategori & 27 produk BFC jika masih kosong),
+    // cek status sesi Auth/PIN lokal, serta muat jumlah antrean pending di TopBar.
     let cancelled = false;
     (async () => {
       try {
-        await posDataAdapter.initializeCatalog();
+        await Promise.all([
+          posDataAdapter.initializeCatalog(),
+          initializeAuth(),
+        ]);
         const pendingCount = await posDataAdapter.getPendingSyncCount();
         if (!cancelled) {
           setPendingSyncCount(pendingCount);
         }
       } catch (err) {
-        console.error('Gagal menginisialisasi database lokal IndexedDB:', err);
+        console.error('Gagal menginisialisasi database lokal / sesi auth:', err);
       }
     })();
 
@@ -57,7 +62,7 @@ export const AppProviders: FC<AppProvidersProps> = ({ children }) => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [setNetworkStatus, setPendingSyncCount]);
+  }, [setNetworkStatus, setPendingSyncCount, initializeAuth]);
 
   return (
     <>

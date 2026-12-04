@@ -11,3 +11,18 @@ export {
   generateTransactionCode,
 } from './date';
 export { generateUUID } from './uuid';
+export {
+  PIN_LENGTH,
+  MAX_PIN_ATTEMPTS,
+  PBKDF2_ITERATIONS,
+  isValidSixDigitPin,
+  generateSaltHex,
+  hashPin,
+  verifyPin,
+} from './crypto';
+export {
+  requestPersistentStorage,
+  checkStorageHealth,
+  formatBytes,
+  type StorageHealthReport,
+} from './storageHealth';

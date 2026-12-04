@@ -9,11 +9,13 @@
  * Catatan: Tidak ada bar Prototype Inspector di sini sesuai aturan produksi.
  */
 import type { FC } from 'react';
-import { Printer } from 'lucide-react';
+import { Lock, Printer } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BfcLogoMark } from '@/components/atoms/BfcLogoMark';
 import { ConnectionDot } from '@/components/atoms/ConnectionDot';
 import { cn } from '@/lib/cn';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { usePrinterStore } from '@/stores/usePrinterStore';
 import { useUiStore, type UserRole } from '@/stores/useUiStore';
@@ -24,6 +26,7 @@ export interface TopBarProps {
 }
 
 export const TopBar: FC<TopBarProps> = ({ roleOverride }) => {
+  const navigate = useNavigate();
   const networkStatus = useNetworkStore((s) => s.status);
   const pendingSyncCount = useNetworkStore((s) => s.pendingSyncCount);
   const isSyncing = useNetworkStore((s) => s.isSyncing);
@@ -33,6 +36,10 @@ export const TopBar: FC<TopBarProps> = ({ roleOverride }) => {
 
   const activeUserName = useUiStore((s) => s.activeUserName);
   const activeRole = roleOverride ?? useUiStore((s) => s.activeRole);
+  const hasLocalPin = useAuthStore((s) =>
+    Boolean(s.localAuth?.pin_hash && s.localAuth?.pin_salt)
+  );
+  const lockScreen = useAuthStore((s) => s.lockScreen);
 
   const handleCheckConnection = () => {
     if (networkStatus === 'offline') {
@@ -104,6 +111,21 @@ export const TopBar: FC<TopBarProps> = ({ roleOverride }) => {
         >
           <Printer className="w-4 h-4" />
         </button>
+
+        {hasLocalPin && (
+          <button
+            type="button"
+            onClick={() => {
+              lockScreen();
+              navigate('/pin');
+            }}
+            aria-label="Kunci layar PIN"
+            title="Kunci layar dengan PIN 6-Digit"
+            className="w-9 h-9 rounded-lg border bg-bg-subtle border-border-base text-text-secondary hover:text-text-primary flex items-center justify-center cursor-pointer"
+          >
+            <Lock className="w-4 h-4" />
+          </button>
+        )}
       </div>
     </header>
   );
