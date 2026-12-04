@@ -8,13 +8,15 @@
  *
  * Catatan: Tidak ada bar Prototype Inspector di sini sesuai aturan produksi.
  */
-import type { FC } from 'react';
+import { useState, type FC } from 'react';
 import { Lock, Printer } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BfcLogoMark } from '@/components/atoms/BfcLogoMark';
 import { ConnectionDot } from '@/components/atoms/ConnectionDot';
+import { PrinterModal } from '@/components/organisms/PrinterModal';
 import { cn } from '@/lib/cn';
+import { checkNetworkHealth, syncNow } from '@/services/sync';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 import { usePrinterStore } from '@/stores/usePrinterStore';
@@ -40,31 +42,46 @@ export const TopBar: FC<TopBarProps> = ({ roleOverride }) => {
     Boolean(s.localAuth?.pin_hash && s.localAuth?.pin_salt)
   );
   const lockScreen = useAuthStore((s) => s.lockScreen);
+  const [printerModalOpen, setPrinterModalOpen] = useState(false);
 
-  const handleCheckConnection = () => {
-    if (networkStatus === 'offline') {
+  const handleCheckConnection = async () => {
+    const health = await checkNetworkHealth();
+    if (health.status === 'offline') {
       toast.error(
         'Koneksi internet terputus. Transaksi tetap aman tersimpan lokal di perangkat.'
       );
       return;
     }
+
     if (pendingSyncCount > 0) {
-      toast.info(
-        `Tersambung (${networkStatus === 'slow' ? 'Lambat' : 'Lancar'}). ${pendingSyncCount} antrean siap disinkronkan di Phase 8.`
-      );
+      const res = await syncNow();
+      if (res.syncedCount > 0 && res.remainingPendingCount === 0) {
+        toast.success(
+          `${res.syncedCount} antrean lokal berhasil disinkronkan ke cloud!`
+        );
+      } else if (res.skippedReason === 'no_supabase_client') {
+        toast.info(
+          `Sinyal ${health.status === 'slow' ? 'Lambat' : 'Lancar'}. ${pendingSyncCount} antrean tersimpan lokal.`
+        );
+      } else if (res.failedCount > 0) {
+        toast.warning(
+          `Sinyal ${health.status === 'slow' ? 'Lambat' : 'Lancar'}. ${res.remainingPendingCount} antrean masih menunggu sinkronisasi.`
+        );
+      } else {
+        toast.info('Sinkronisasi sedang berjalan di latar belakang.');
+      }
       return;
     }
-    toast.success('Koneksi internet aktif. Semua data lokal sinkron.');
+
+    const latencyNote =
+      health.latencyMs !== null ? ` (${health.latencyMs} ms)` : '';
+    toast.success(
+      `Koneksi internet ${health.status === 'slow' ? 'lambat' : 'lancar'}${latencyNote}. Semua data sinkron.`
+    );
   };
 
   const handlePrinterClick = () => {
-    if (printerStatus === 'connected') {
-      toast.success(`Printer BLE terhubung: ${printerName ?? 'Thermal 58mm'}`);
-      return;
-    }
-    toast.info(
-      'Printer Bluetooth 58mm belum terhubung. Modul pairing BLE ESC/POS aktif pada Phase 7.'
-    );
+    setPrinterModalOpen(true);
   };
 
   return (
@@ -86,7 +103,7 @@ export const TopBar: FC<TopBarProps> = ({ roleOverride }) => {
           status={networkStatus}
           pendingCount={pendingSyncCount}
           isSyncing={isSyncing}
-          onClick={handleCheckConnection}
+          onClick={() => void handleCheckConnection()}
         />
 
         <button
@@ -127,6 +144,10 @@ export const TopBar: FC<TopBarProps> = ({ roleOverride }) => {
           </button>
         )}
       </div>
+      <PrinterModal
+        open={printerModalOpen}
+        onClose={() => setPrinterModalOpen(false)}
+      />
     </header>
   );
 };

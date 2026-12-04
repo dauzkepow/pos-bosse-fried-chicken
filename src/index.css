@@ -117,4 +117,25 @@
   .no-print {
     display: none !important;
   }
+
+  /* Pastikan hanya area struk 58mm yang tercetak bersih saat memakai Browser Print fallback */
+  body * {
+    visibility: hidden;
+  }
+
+  .print-receipt-area,
+  .print-receipt-area * {
+    visibility: visible !important;
+  }
+
+  .print-receipt-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 58mm;
+    max-width: 58mm;
+    margin: 0;
+    padding: 0;
+    background: #ffffff !important;
+  }
 }

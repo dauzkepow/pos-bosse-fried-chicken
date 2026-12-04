@@ -67,13 +67,14 @@ git push -u origin main
    - **Data access**: biarkan default (`Enable Data API` tercentang; dua opsi di bawahnya biarkan tidak tercentang karena migrasi SQL proyek sudah mengatur RLS & hak akses secara eksplisit).
 3. Klik **Create new project** dan tunggu ±2 menit hingga status project aktif.
 
-### 2.2 Jalankan 4 File Migrasi SQL (Harus Berurutan)
+### 2.2 Jalankan 5 File Migrasi SQL (Harus Berurutan)
 Buka menu **SQL Editor** di sidebar Supabase, klik **New query**, lalu copy-paste isi tiap file di bawah ini satu per satu dan klik **Run**:
 
-1. `supabase/migrations/0001_initial_schema.sql` — Membuat tabel utama & relasi.
-2. `supabase/migrations/0002_rls_and_storage.sql` — Mengaktifkan Row Level Security (RLS) & storage bucket.
-3. `supabase/migrations/0003_rpc_functions.sql` — Membuat fungsi RPC database (transaksi, shift, dll).
-4. `supabase/migrations/0004_seed_bfc_catalog.sql` — Mengisi data awal katalog menu BFC.
+1. `supabase/migrations/0001_initial_schema.sql` — Membuat 10 tabel utama & relasi.
+2. `supabase/migrations/0002_rls_and_storage.sql` — Mengaktifkan Row Level Security (RLS) ketat (`owner` vs `kasir`) & bucket storage.
+3. `supabase/migrations/0003_rpc_functions.sql` — Membuat 3 fungsi RPC atomik & idempoten (`upsert_transaction_with_stock`, `apply_stock_movement_batch`, `void_transaction_with_stock`).
+4. `supabase/migrations/0004_seed_bfc_catalog.sql` — Mengisi data awal 4 kategori, 27 produk, & 22 resep paket BFC.
+5. `supabase/migrations/0005_auth_user_management_rpc.sql` — Membuat fungsi RPC `set_my_pin_hash` & `bootstrap_first_owner` untuk manajemen akun & PIN lokal.
 
 ### 2.3 Ambil API Key & Hubungkan ke Proyek Lokal
 1. Di Supabase, buka **Project Settings → API** (atau tombol **Connect**).
@@ -157,3 +158,38 @@ Setelah setup awal selesai, kamu **tidak perlu deploy manual lagi**. Cukup ikuti
   - Jalankan `npm run build` di komputer lokal terlebih dahulu sebelum `git push`. Jika lokal sukses tanpa error TypeScript, hampir pasti build di Vercel juga sukses.
 - **Ubah Environment Variable di Vercel:**
   - Jika suatu saat kamu mengubah *Environment Variables* di dashboard Vercel, lakukan **Redeploy** pada tab **Deployments** agar nilai baru terbaca saat build.
+
+---
+
+## Tahap 4: Pengujian Menyeluruh AI (TestSprite) Sebelum Go-Live
+
+Sebelum aplikasi diserahkan ke Kasir & Owner untuk penggunaan harian pukul 06.00 WIB, jalankan pengujian menyeluruh **TestSprite** (serta verifikasi suite Vitest lokal):
+
+1. **Verifikasi Suite Otomatis Lokal (Phase 1–10):**
+   ```powershell
+   npm run typecheck
+   npm run test
+   npm run build
+   ```
+2. **Matriks Skenario TestSprite (Pada URL Vercel Preview / Staging):**
+   - **RBAC & Keamanan PIN:** Login akun `kasir`, verifikasi blokir akses ke `/dashboard`, `/kelola/*`, dan tombol **Void**; uji salah PIN 5× berturut-turut mengunci sesi lokal.
+   - **Siklus Harian (06.00 – 21.00 WIB):** Buka Kasir Pagi (modal + stok awal), Tambah Stok Gorengan, Pengeluaran Laci (Gas/Es Batu), Tutup Hari 21.00 (wajib isi catatan saat kas selisih, 9 item matang reset ke `0`, **3 saus cup 25ml tetap carry-over**).
+   - **Reservasi Stok Paket Real-Time:** Set sisa `Dada = 1`, masukkan `1x Dada` satuan ke keranjang → pastikan `Dada`, `Dada Original + Nasi`, & `Dada Geprek + Nasi` otomatis terkunci (`disabled`).
+   - **Offline-to-Online Sync:** Aktifkan mode *Offline* di DevTools → selesaikan transaksi Cash/QRIS/Transfer → refresh halaman (data aman berstatus `Pending Sync`) → pulihkan koneksi → pastikan `SyncEngine` mengosongkan antrean `pending`.
+   - **Laporan & Backup:** Verifikasi Omzet Kotor, Pengeluaran, Kas Bersih, pengecualian transaksi Void, unduh `.xlsx`, `.pdf`, dan file Backup Google Drive.
+
+---
+
+## Tahap 5: Checklist Go-Live Vercel & SOP Perangkat HP Warung
+
+- [ ] **Deploy Production HTTPS:** Merge ke branch `main` → pastikan domain Vercel aktif dengan HTTPS (syarat wajib Service Worker PWA & Web Bluetooth API).
+- [ ] **Migrasi & Seed Cloud:** Jalankan seluruh 5 file migrasi SQL (`0001`–`0005`) di Supabase Production.
+- [ ] **Akun Awal & Pengaturan Warung (HP Owner):**
+  - Login pertama kali sebagai **Owner**, buat PIN 6-digit lokal.
+  - Buat akun **Kasir** melalui `/kelola/users`.
+  - Di `/kelola/store` & `/kelola/payment`, unggah **Logo BFC**, **Plakat QRIS**, nomor rekening transfer, alamat warung, dan pastikan WA Partai Besar **`0851-7851-8256`** tersimpan.
+- [ ] **Instalasi PWA & Printer di HP Kasir Warung:**
+  - Buka URL produksi di Google Chrome Android → pilih **Install App / Tambahkan ke Layar Utama**.
+  - Login online 1× menggunakan akun Kasir → buat PIN 6-digit lokal.
+  - Klik ikon **Printer** di bilah atas → hubungkan Printer Thermal Bluetooth 58mm → klik **Uji Cetak**.
+  - Aktifkan **Airplane Mode**, buat 1 transaksi simulasi (lalu Owner bisa menandai Void jika hanya uji coba) untuk memastikan cetak struk & transaksi berjalan `< 100 ms` tanpa internet sebelum buka jam 06.00 WIB.

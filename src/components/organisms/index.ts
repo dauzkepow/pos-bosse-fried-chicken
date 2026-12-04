@@ -9,3 +9,4 @@ export {
   type ReceiptPreviewTransaction,
   type ReceiptPreviewItem,
 } from './ReceiptPreview';
+export { PrinterModal, type PrinterModalProps } from './PrinterModal';

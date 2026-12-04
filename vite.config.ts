@@ -96,4 +96,41 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+
+  build: {
+    rollupOptions: {
+      output: {
+        /**
+         * Memisahkan pustaka laporan berat (`xlsx` dan `jspdf`) ke dalam chunk lazy terpisah
+         * agar bundel inti Kasir POS tetap sangat ringan saat dibuka di HP kasir, sekaligus
+         * menjaga ukuran aset precache Workbox tetap di bawah batas 2 MiB.
+         */
+        manualChunks(id) {
+          if (id.includes('node_modules/xlsx')) {
+            return 'vendor-xlsx';
+          }
+          if (
+            id.includes('node_modules/jspdf') ||
+            id.includes('node_modules/jspdf-autotable')
+          ) {
+            return 'vendor-pdf';
+          }
+          if (
+            id.includes('node_modules/react/') ||
+            id.includes('node_modules/react-dom/') ||
+            id.includes('node_modules/react-router')
+          ) {
+            return 'vendor-react';
+          }
+          if (id.includes('node_modules/@supabase/')) {
+            return 'vendor-supabase';
+          }
+          if (id.includes('node_modules/dexie')) {
+            return 'vendor-dexie';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 });

@@ -9,3 +9,4 @@ export {
 } from './QuickNoteChips';
 export { SearchBar, type SearchBarProps } from './SearchBar';
 export { PwaUpdatePrompt } from './PwaUpdatePrompt';
+export { ProductCard, type ProductCardProps } from './ProductCard';

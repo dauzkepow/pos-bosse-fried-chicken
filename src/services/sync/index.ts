@@ -1,8 +1,27 @@
 /**
- * Mesin Sinkronisasi Offline-First & Pembersih Retensi 14 Hari (`src/services/sync/index.ts`).
- *
- * STATUS PHASE 1: Kerangka struktur PRD Bab 5.2 & Bab 11.
- * Akan menampung `NetworkHealthMonitor` (HTTP HEAD 15 detik), `SyncEngine` (4 pemicu),
- * dan `RetentionCleaner` (hapus transaksi `synced` > 14 hari) pada Phase 8.
+ * Barrel export Mesin Sinkronisasi Offline-First & Pembersih Retensi 14 Hari (`src/services/sync/index.ts`).
  */
-export const SYNC_ENGINE_READY_IN_PHASE = 8;
+export {
+  HEALTH_CHECK_INTERVAL_MS,
+  HEALTH_CHECK_TIMEOUT_MS,
+  SLOW_LATENCY_THRESHOLD_MS,
+  checkNetworkHealth,
+  startNetworkHealthMonitor,
+  type HealthCheckResult,
+  type NetworkHealthCheckOptions,
+} from './networkHealthMonitor';
+
+export {
+  SYNC_INTERVAL_MS,
+  syncNow,
+  startSyncEngine,
+  type SyncCycleResult,
+  type SyncNowOptions,
+} from './syncEngine';
+
+export {
+  DEFAULT_RETENTION_DAYS,
+  runRetentionCleanup,
+  inspectStorageQuotaStatus,
+  type RetentionCleanupResult,
+} from './retentionCleaner';

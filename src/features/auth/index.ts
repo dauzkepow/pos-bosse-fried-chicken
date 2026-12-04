@@ -9,6 +9,7 @@ export { UserManagementPage } from './UserManagementPage';
 export {
   RequireAuth,
   RequireRole,
+  RequireCashSession,
   RoleHomeRedirect,
   RoleAwareLayout,
 } from './RouteGuards';

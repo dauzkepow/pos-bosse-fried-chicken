@@ -18,6 +18,7 @@ import {
   LoginPage,
   PinLockPage,
   RequireAuth,
+  RequireCashSession,
   RequireRole,
   RoleAwareLayout,
   RoleHomeRedirect,
@@ -57,13 +58,17 @@ export const AppRouter: FC = () => {
 
           {/* Rute Bersama (Kasir & Owner, Navigasi Bawah Menyesuaikan Role) */}
           <Route element={<RoleAwareLayout />}>
-            <Route path="/pos" element={<PosPage />} />
+            <Route element={<RequireCashSession />}>
+              <Route path="/pos" element={<PosPage />} />
+            </Route>
             <Route path="/riwayat" element={<TransactionsPage />} />
           </Route>
 
           {/* Rute Operasional Harian Kasir */}
           <Route element={<MobilePosLayout />}>
-            <Route path="/stok" element={<InventoryPage />} />
+            <Route element={<RequireCashSession />}>
+              <Route path="/stok" element={<InventoryPage />} />
+            </Route>
             <Route path="/tutup-hari" element={<CloseDayPage />} />
           </Route>
 

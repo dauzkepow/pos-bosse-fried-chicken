@@ -19,6 +19,7 @@ import { BfcLogoMark } from '@/components/atoms';
 import { MobilePosLayout, OwnerDashboardLayout } from '@/components/templates';
 import type { UserRole } from '@/db/types';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useCashSessionStore } from '@/stores/useCashSessionStore';
 
 export const RequireAuth: FC = () => {
   const status = useAuthStore((s) => s.status);
@@ -90,4 +91,47 @@ export const RoleHomeRedirect: FC = () => {
 export const RoleAwareLayout: FC = () => {
   const role = useAuthStore((s) => s.user?.role ?? 'kasir');
   return role === 'owner' ? <OwnerDashboardLayout /> : <MobilePosLayout />;
+};
+
+/**
+ * Guard Siklus Kas Harian (`RequireCashSession`).
+ *
+ * Sesuai PRD Bab 3.4:
+ * - Untuk akun `kasir`, jika masih ada sesi hari kemarin yang berstatus `'open'`
+ *   (`needs_close_previous`), kasir dipaksa ke `/tutup-hari` terlebih dahulu.
+ * - Jika belum ada sesi aktif hari ini (`needs_open_today`), kasir diarahkan ke `/buka-kasir`.
+ * - Akun `owner` tidak diblokir agar tetap dapat meninjau layar POS kapan saja.
+ */
+export const RequireCashSession: FC = () => {
+  const role = useAuthStore((s) => s.user?.role);
+  const sessionPhase = useCashSessionStore((s) => s.phase);
+  const refreshSessionState = useCashSessionStore((s) => s.refreshSessionState);
+
+  useEffect(() => {
+    if (sessionPhase === 'loading') {
+      void refreshSessionState();
+    }
+  }, [sessionPhase, refreshSessionState]);
+
+  if (role !== 'kasir') {
+    return <Outlet />;
+  }
+
+  if (sessionPhase === 'loading') {
+    return (
+      <div className="py-12 text-center text-[13px] font-bold text-text-secondary">
+        Memeriksa status sesi kasir...
+      </div>
+    );
+  }
+
+  if (sessionPhase === 'needs_close_previous') {
+    return <Navigate to="/tutup-hari" replace />;
+  }
+
+  if (sessionPhase === 'needs_open_today') {
+    return <Navigate to="/buka-kasir" replace />;
+  }
+
+  return <Outlet />;
 };

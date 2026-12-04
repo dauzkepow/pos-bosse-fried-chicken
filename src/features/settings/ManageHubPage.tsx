@@ -29,8 +29,8 @@ import {
   getAllCategoriesForOwner,
   getAllProductsWithBundlesForOwner,
 } from '@/features/products/catalogService';
-import { syncPendingMasterData } from '@/features/settings/settingsService';
 import { formatBytes } from '@/lib/storageHealth';
+import { syncNow } from '@/services/sync';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useNetworkStore } from '@/stores/useNetworkStore';
 
@@ -75,13 +75,15 @@ export const ManageHubPage: FC = () => {
   const handleManualSyncMaster = async () => {
     setSyncingMaster(true);
     try {
-      const res = await syncPendingMasterData();
+      const res = await syncNow();
       if (res.syncedCount > 0) {
-        toast.success(`${res.syncedCount} perubahan master berhasil disinkronkan.`);
+        toast.success(`${res.syncedCount} perubahan lokal berhasil disinkronkan.`);
       } else if (res.failedCount > 0) {
         toast.warning(`${res.failedCount} item gagal sinkron. Periksa koneksi internet.`);
+      } else if (res.skippedReason === 'offline') {
+        toast.error('Koneksi terputus. Sinkronisasi ditunda sampai internet kembali aktif.');
       } else {
-        toast.info('Tidak ada antrean data master yang dapat disinkronkan saat ini.');
+        toast.info('Tidak ada antrean data yang dapat disinkronkan saat ini.');
       }
     } finally {
       setSyncingMaster(false);
